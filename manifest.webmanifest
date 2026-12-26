@@ -1,0 +1,23 @@
+{
+  "name": "Caffeine Half-Life",
+  "short_name": "Caffeine",
+  "description": "Track coffee and tea caffeine intake, view the 5-hour half-life decay curve, and find your safe sleep time. 100% local and offline.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f2eb",
+  "theme_color": "#7a4424",
+  "icons": [
+    {
+      "src": "./icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

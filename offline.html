@@ -1,0 +1,2954 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f2eb">
+  <meta name="description" content="Caffeine Half-Life — log coffee, tea and energy drinks to track residual caffeine with a 5-hour half-life curve and safe sleep time. 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Caffeine Half-Life">
+  <meta property="og:description" content="Track coffee &amp; tea caffeine mg, live 5-hour half-life decay curve, and safe sleep time. Zero account, 100% offline.">
+  <title>Caffeine Half-Life</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f6f2eb;
+  --surface: #fffdf9;
+  --surface-alt: #f0e9de;
+  --ink: #2d241e;
+  --muted: #6b5e54;
+  --accent: #7a4424;
+  --accent-hover: #64361b;
+  --accent-soft: #efe4d6;
+  --safe: #256146;
+  --safe-bg: #e8f2ec;
+  --warn: #8c4f0e;
+  --warn-bg: #fbf0e1;
+  --danger: #9a2e2e;
+  --danger-bg: #fae8e8;
+  --line: #e4dcd0;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(18px, 3svh, 36px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 14px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.error-banner {
+  max-width: 68rem;
+  margin: 0 auto 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid #e7c0c0;
+}
+
+.shell {
+  width: min(100%, 68rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 2px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: clamp(1.18rem, 2.8vw, 1.48rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.ver-wrap {
+  font-size: 0.82rem;
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: text;
+}
+.beta-tag, .author-tag { font-weight: 400; color: var(--muted); }
+
+.bento {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .bento {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.94fr);
+    gap: 16px;
+  }
+}
+
+.col-primary, .col-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-width: 0;
+  box-shadow: 0 1px 2px rgba(45, 36, 30, 0.04);
+}
+
+@media (min-width: 600px) {
+  .card { padding: 18px 20px; }
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.eyebrow {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.muted-small {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.num { font-variant-numeric: tabular-nums; }
+
+.ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border-radius: 11px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+}
+
+button:active { transform: translateY(1px); }
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.icon-btn:hover { background: var(--surface-alt); }
+
+.primary-btn {
+  width: 100%;
+  border: 0;
+  background: var(--accent);
+  color: #fffdf9;
+  font-weight: 600;
+  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.primary-btn:hover { background: var(--accent-hover); }
+
+.secondary-btn {
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-weight: 550;
+  padding: 9px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.secondary-btn:hover { background: #e6ddd0; }
+
+.ghost-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 550;
+  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.ghost-btn:hover { background: var(--surface-alt); color: var(--ink); }
+.danger-ghost:hover { background: var(--danger-bg); color: var(--danger); }
+.danger-ghost.confirming {
+  background: var(--danger-bg);
+  border-color: #dfabab;
+  color: var(--danger);
+}
+
+.sample-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 4px 2px 9px;
+  border-radius: 999px;
+}
+
+.pill-btn {
+  min-width: auto;
+  min-height: 28px;
+  padding: 2px 9px;
+  border: 1px solid #d5bfa6;
+  background: var(--surface);
+  color: var(--accent);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.pill-btn:hover { background: #fff; }
+
+/* Hero status */
+.hero-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1.05;
+  margin-bottom: 12px;
+}
+
+.hero-readout output {
+  font-size: clamp(2.8rem, 11vw, 4.2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.hero-readout .unit {
+  font-size: 1.1rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+
+.sleep-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.sleep-pill.safe { background: var(--safe-bg); color: var(--safe); }
+.sleep-pill.wait { background: var(--warn-bg); color: var(--warn); }
+.sleep-pill.high { background: var(--danger-bg); color: var(--danger); }
+
+.meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.meter-meta, .meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  flex-wrap: wrap;
+}
+.meter-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease, background-color 0.2s ease;
+}
+.meter-fill.warn { background: var(--warn); }
+.meter-fill.over { background: var(--danger); }
+
+/* Chart */
+.chart-head { margin-bottom: 6px; }
+.scrub-readout {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+  min-height: 1.25em;
+}
+.chart-frame {
+  width: 100%;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffdf9 0%, #faf6f0 100%);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+#curveSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sw {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+.sw-curve { background: var(--accent); }
+.sw-thresh { border-top: 2px dashed var(--safe); height: 0; }
+.sw-safe { width: 8px; height: 8px; border-radius: 50%; background: var(--safe); }
+.sw-drink { width: 7px; height: 7px; border-radius: 50%; background: #b57b52; }
+
+/* Quick Add */
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.preset-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: start;
+  padding: 10px 11px;
+  min-height: 54px;
+  border: 1px solid var(--line);
+  background: #fcfaf6;
+  color: var(--ink);
+  min-width: 0;
+}
+.preset-btn:hover {
+  background: var(--accent-soft);
+  border-color: #d6c3ad;
+}
+.preset-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.preset-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.preset-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preset-mg {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.custom-wrap { margin-top: 10px; }
+.custom-form {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.form-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  min-width: 0;
+}
+.field.grow { flex: 1 1 auto; }
+.field.field-mg { width: 5.5rem; flex: 0 0 auto; }
+.field input, .field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #d5cab9;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.96rem;
+}
+.time-chips, .chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-btn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 11px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 550;
+  border-radius: 999px;
+}
+.chip-btn:hover { background: var(--accent-soft); border-color: #d6c3ad; }
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.form-actions .primary-btn { width: auto; min-width: 7rem; }
+
+/* Log list */
+.count-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+  color: var(--muted);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.drink-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.drink-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fcfaf6;
+}
+.drink-item.future { border-style: dashed; }
+.drink-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.drink-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drink-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.drink-mg {
+  text-align: end;
+  flex: 0 0 auto;
+  line-height: 1.2;
+}
+.drink-mg strong {
+  display: block;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.drink-mg span {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.row-actions {
+  display: flex;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.mini-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+.mini-btn:hover { background: var(--surface-alt); color: var(--ink); }
+.mini-btn.del:hover { background: var(--danger-bg); color: var(--danger); }
+
+.empty-state {
+  text-align: center;
+  padding: 18px 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.empty-state p { margin: 0 0 10px; }
+
+.log-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Dialogs */
+dialog.sheet {
+  width: min(94vw, 30rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 18px 20px;
+  box-shadow: 0 18px 46px rgba(45, 36, 30, 0.22);
+}
+dialog.sheet::backdrop { background: rgba(34, 26, 20, 0.45); }
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.sheet-head h2 { margin: 0; font-size: 1.15rem; }
+
+.help-top-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+#language {
+  min-width: max(7.4rem, 132px);
+  border: 1px solid #d5cab9;
+  background: #fff;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.share-btn { width: 100%; }
+
+.help-block {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.help-block h3 {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+}
+.help-block p {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  color: var(--ink);
+  line-height: 1.55;
+}
+.disclaimer {
+  background: var(--surface-alt);
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.84rem !important;
+  color: var(--muted) !important;
+}
+
+.pref-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  font-weight: 550;
+  margin-top: 10px;
+}
+.pref-val { color: var(--accent); font-weight: 650; }
+.help-block input[type="range"] {
+  width: 100%;
+  min-height: 34px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.reset-prefs-btn { margin-top: 8px; }
+
+#update[hidden] { display: none }
+#pwaInstallBtn[hidden] { display: none }
+#update, #pwaInstallBtn {
+  width: 100%;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--ink);
+  padding: 9px 12px;
+  font-weight: 550;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; color: var(--accent); }
+#offline {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+#offline:hover { background: #e6d5bf; }
+
+#versions {
+  margin-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 10px; font-size: 0.9rem; }
+.current-version { font-weight: 600; font-size: 0.9rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.82rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  color: inherit; background: var(--surface-alt); text-decoration: none;
+  padding: 8px 12px; border-radius: 10px; min-height: 44px; border: 0;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 6px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 10px 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fffdf9;
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 8px 24px rgba(45, 36, 30, 0.25);
+  display: none;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show {
+  display: flex;
+  opacity: 1;
+  pointer-events: auto;
+}
+.toast-undo {
+  min-width: auto;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #f6f2eb;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+@media (max-width: 480px) {
+  .card { padding: 14px; }
+  .preset-grid { gap: 7px; }
+  .preset-btn { padding: 8px 9px; gap: 7px; }
+  .preset-name { font-size: 0.84rem; }
+  .drink-item { padding: 7px 6px 7px 8px; gap: 6px; }
+  .mini-btn { min-width: 38px; min-height: 44px; }
+  .log-footer { justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText">Something went wrong.</span>
+    <button id="errorReload" type="button">Recover</button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="appTitle" data-i18n="appTitle">Caffeine Half-Life</h1>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small><small class="beta-tag"> · Beta</small><small class="author-tag"> by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div class="bento">
+      <div class="col-primary">
+        <section class="card status-card" aria-labelledby="statusLabel">
+          <div class="card-head">
+            <span id="statusLabel" class="eyebrow" data-i18n="activeNow">In your body now</span>
+            <span id="sampleBadge" class="sample-pill" hidden>
+              <span data-i18n="sampleTag">Sample data</span>
+              <button id="clearSamples" type="button" class="pill-btn" data-i18n="clearSamples">Start fresh</button>
+            </span>
+          </div>
+
+          <div class="hero-readout">
+            <output id="currentMg" dir="ltr">0</output>
+            <span class="unit" dir="ltr">mg</span>
+          </div>
+
+          <div id="sleepPill" class="sleep-pill safe" role="status" aria-live="polite">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="ico">
+              <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/>
+            </svg>
+            <span id="sleepText"></span>
+          </div>
+
+          <div class="meter-wrap">
+            <div class="meter-meta">
+              <span data-i18n="todayTotal">Today's intake</span>
+              <span id="dailyNumbers" class="num" dir="ltr">0 / 400 mg</span>
+            </div>
+            <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="400" aria-valuenow="0" id="dailyMeter">
+              <div class="meter-fill" id="dailyFill"></div>
+            </div>
+            <div class="meta-row">
+              <span id="halfLifeNote" class="muted-small"></span>
+              <span id="peakNote" class="muted-small"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card chart-card" aria-labelledby="chartTitle">
+          <div class="card-head chart-head">
+            <h2 id="chartTitle" class="card-title" data-i18n="curveTitle">Half-life curve</h2>
+            <span id="scrubReadout" class="scrub-readout num" dir="ltr"></span>
+          </div>
+          <div class="chart-frame" dir="ltr">
+            <svg id="curveSvg" viewBox="0 0 640 236" role="img" aria-label="Caffeine decay curve"></svg>
+          </div>
+          <div class="legend" dir="ltr">
+            <span class="leg-item"><i class="sw sw-curve"></i><span data-i18n="legCurve">Residual</span></span>
+            <span class="leg-item"><i class="sw sw-thresh"></i><span id="legThreshLabel">50 mg sleep line</span></span>
+            <span class="leg-item"><i class="sw sw-safe"></i><span data-i18n="legSafe">Safe sleep</span></span>
+            <span class="leg-item"><i class="sw sw-drink"></i><span data-i18n="legIntake">Intake</span></span>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-side">
+        <section class="card add-card" aria-labelledby="addTitle">
+          <div class="card-head">
+            <h2 id="addTitle" class="card-title" data-i18n="quickAdd">Quick add</h2>
+            <span class="muted-small" data-i18n="tapLogsNow">Tap to log now</span>
+          </div>
+          <div id="presetGrid" class="preset-grid"></div>
+          <div class="custom-wrap">
+            <button id="toggleCustom" type="button" class="primary-btn" aria-expanded="false" aria-controls="customForm">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-i18n="customDrink">Custom drink</span>
+            </button>
+            <form id="customForm" class="custom-form" hidden>
+              <div class="form-row">
+                <label class="field grow">
+                  <span data-i18n="labelName">Drink name</span>
+                  <input id="customName" type="text" maxlength="40" autocomplete="off">
+                </label>
+                <label class="field field-mg">
+                  <span data-i18n="labelMg">mg</span>
+                  <input id="customMg" type="number" min="1" max="1000" step="1" value="100" inputmode="numeric" required>
+                </label>
+              </div>
+              <div class="form-row">
+                <label class="field">
+                  <span data-i18n="labelDay">Day</span>
+                  <select id="customDay">
+                    <option value="today" data-i18n="today">Today</option>
+                    <option value="yesterday" data-i18n="yesterday">Yesterday</option>
+                  </select>
+                </label>
+                <label class="field grow">
+                  <span data-i18n="labelTime">Time</span>
+                  <input id="customTime" type="time" required>
+                </label>
+              </div>
+              <div class="time-chips">
+                <button id="chipNow" type="button" class="chip-btn" data-i18n="now">Now</button>
+                <button id="chip30" type="button" class="chip-btn" dir="ltr">-30m</button>
+                <button id="chip60" type="button" class="chip-btn" dir="ltr">-1h</button>
+                <button id="chip120" type="button" class="chip-btn" dir="ltr">-2h</button>
+              </div>
+              <div class="form-actions">
+                <button id="cancelCustom" type="button" class="secondary-btn" data-i18n="cancel">Cancel</button>
+                <button type="submit" class="primary-btn" data-i18n="logDrink">Log drink</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="card log-card" aria-labelledby="logTitle">
+          <div class="card-head">
+            <h2 id="logTitle" class="card-title" data-i18n="intakeLog">Intake log</h2>
+            <span id="logCount" class="count-pill num" dir="ltr">0</span>
+          </div>
+          <ul id="drinkList" class="drink-list"></ul>
+          <div id="emptyState" class="empty-state" hidden>
+            <p data-i18n="emptyHint">No drinks logged yet. Tap a preset above or load a sample day.</p>
+            <button id="loadSampleBtn" type="button" class="secondary-btn" data-i18n="loadSample">Load sample day</button>
+          </div>
+          <div class="log-footer">
+            <button id="exportJson" type="button" class="ghost-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span data-i18n="exportJson">Backup JSON</span>
+            </button>
+            <button id="importJson" type="button" class="ghost-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span data-i18n="importJson">Restore</span>
+            </button>
+            <input id="importFile" type="file" accept=".json,application/json" hidden>
+            <button id="clearAll" type="button" class="ghost-btn danger-ghost" data-i18n="clearAll">Clear all</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="editDialog" class="sheet" aria-labelledby="editHeading">
+    <form id="editForm" method="dialog">
+      <div class="sheet-head">
+        <h2 id="editHeading" data-i18n="editTitle">Edit entry</h2>
+        <button id="closeEdit" type="button" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <div class="form-row">
+        <label class="field grow">
+          <span data-i18n="labelName">Drink name</span>
+          <input id="editName" type="text" maxlength="40" autocomplete="off">
+        </label>
+        <label class="field field-mg">
+          <span data-i18n="labelMg">mg</span>
+          <input id="editMg" type="number" min="1" max="1000" step="1" inputmode="numeric" required>
+        </label>
+      </div>
+      <div class="form-row">
+        <label class="field">
+          <span data-i18n="labelDay">Day</span>
+          <select id="editDay">
+            <option value="today" data-i18n="today">Today</option>
+            <option value="yesterday" data-i18n="yesterday">Yesterday</option>
+          </select>
+        </label>
+        <label class="field grow">
+          <span data-i18n="labelTime">Time</span>
+          <input id="editTime" type="time" required>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button id="cancelEdit" type="button" class="secondary-btn" data-i18n="cancel">Cancel</button>
+        <button type="submit" class="primary-btn" data-i18n="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="helpDialog" class="sheet help-sheet" aria-labelledby="guide">
+    <form method="dialog" class="sheet-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-top-controls">
+      <label class="lang-row">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareBtn" type="button" class="secondary-btn share-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+        <span data-i18n="shareStatus">Share today's status</span>
+      </button>
+    </div>
+
+    <section class="help-block">
+      <h3 data-i18n="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-i18n="prefHalfLife">Half-life (hours)</span>
+        <span class="pref-val num" id="prefHalfLifeVal" dir="ltr">5.0 h</span>
+      </label>
+      <input id="prefHalfLife" type="range" min="3" max="10" step="0.5" value="5">
+      <div class="chip-row">
+        <button id="hlFast" type="button" class="chip-btn" data-i18n="hlFast">Fast 3.5 h</button>
+        <button id="hlAvg" type="button" class="chip-btn" data-i18n="hlAvg">Average 5 h</button>
+        <button id="hlSlow" type="button" class="chip-btn" data-i18n="hlSlow">Slow 7 h</button>
+      </div>
+
+      <label class="pref-row">
+        <span data-i18n="prefThreshold">Sleep threshold</span>
+        <span class="pref-val num" id="prefThresholdVal" dir="ltr">50 mg</span>
+      </label>
+      <input id="prefThreshold" type="range" min="20" max="150" step="5" value="50">
+
+      <label class="pref-row">
+        <span data-i18n="prefLimit">Daily reference limit</span>
+        <span class="pref-val num" id="prefLimitVal" dir="ltr">400 mg</span>
+      </label>
+      <input id="prefLimit" type="range" min="100" max="600" step="50" value="400">
+
+      <button id="resetPrefs" type="button" class="ghost-btn reset-prefs-btn" data-i18n="resetPrefs">Reset defaults</button>
+    </section>
+
+    <section class="help-block">
+      <h3 data-i18n="howTitle">How it works</h3>
+      <p data-i18n="howFormula"></p>
+      <p data-i18n="howPrivacy"></p>
+      <p data-i18n="howBetaLang"></p>
+      <p class="disclaimer" data-i18n="disclaimer"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-i18n="otherApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=caffeine-half&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-i18n="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'caffeine-half.language';
+const DATA_KEY = 'caffeine-half.data.v1';
+const SCHEMA_VERSION = 1;
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const MIN_MS = 60_000;
+
+const DEFAULT_PREFS = Object.freeze({
+  halfLifeHours: 5,
+  sleepThresholdMg: 50,
+  dailyLimitMg: 400
+});
+
+const DRINK_PRESETS = Object.freeze([
+  { id: 'americano', mg: 150, icon: 'cup' },
+  { id: 'latte', mg: 75, icon: 'latte' },
+  { id: 'espresso', mg: 63, icon: 'shot' },
+  { id: 'coldbrew', mg: 200, icon: 'iced' },
+  { id: 'tea', mg: 45, icon: 'tea' },
+  { id: 'matcha', mg: 70, icon: 'bowl' },
+  { id: 'cola', mg: 35, icon: 'can' },
+  { id: 'energy', mg: 110, icon: 'bolt' }
+]);
+
+const ICONS = Object.freeze({
+  cup: '<path d="M5 7h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V7Z"/><path d="M16 9h2.2a2.3 2.3 0 0 1 0 4.6H16"/><path d="M4 20h13"/>',
+  latte: '<path d="M6 8h12l-1 10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 8Z"/><path d="M6 8c1.5-2.5 4.5-2.5 6 0 1.5-2.5 4.5-2.5 6 0"/>',
+  shot: '<path d="M7 9h8v5a4 4 0 0 1-8 0V9Z"/><path d="M15 10.5h1.5a1.5 1.5 0 0 1 0 3H15"/><path d="M6 19h10"/>',
+  iced: '<path d="M7 6h10l-1.3 13a2 2 0 0 1-2 1.8h-3.4a2 2 0 0 1-2-1.8L7 6Z"/><path d="M12 6 14.5 2.5"/><path d="M8 11h8"/>',
+  tea: '<path d="M6 8h12v5a6 6 0 0 1-12 0V8Z"/><path d="M12 8V4"/><path d="M10 4h4"/>',
+  bowl: '<path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M8 20h8"/>',
+  can: '<rect x="7" y="4" width="10" height="16" rx="2"/><path d="M7 9h10M7 15h10"/>',
+  bolt: '<path d="M13 2 5 13h6l-1 9 9-12h-6l0-8Z"/>',
+  edit: '<path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="m12.5 7.5 4 4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/>'
+});
+
+const UI_TEXT = Object.freeze({
+  en: {
+    appTitle: 'Caffeine Half-Life',
+    activeNow: 'In your body now',
+    sampleTag: 'Sample data',
+    clearSamples: 'Start fresh',
+    todayTotal: "Today's intake",
+    curveTitle: 'Half-life curve',
+    legCurve: 'Residual',
+    legThresh: '{mg} mg sleep line',
+    legSafe: 'Safe sleep',
+    legIntake: 'Intake',
+    quickAdd: 'Quick add',
+    tapLogsNow: 'Tap to log now',
+    customDrink: 'Custom drink',
+    labelName: 'Drink name',
+    labelMg: 'mg',
+    labelDay: 'Day',
+    labelTime: 'Time',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    tomorrow: 'Tomorrow',
+    now: 'Now',
+    cancel: 'Cancel',
+    save: 'Save',
+    logDrink: 'Log drink',
+    intakeLog: 'Intake log',
+    emptyHint: 'No drinks logged yet. Tap a preset above or load a sample day.',
+    loadSample: 'Load sample day',
+    exportJson: 'Backup JSON',
+    importJson: 'Restore',
+    clearAll: 'Clear all',
+    confirmClear: 'Confirm clear?',
+    editTitle: 'Edit entry',
+    shareStatus: "Share today's status",
+    prefsTitle: 'Preferences',
+    prefHalfLife: 'Half-life (hours)',
+    hlFast: 'Fast 3.5 h',
+    hlAvg: 'Average 5 h',
+    hlSlow: 'Slow 7 h',
+    prefThreshold: 'Sleep threshold',
+    prefLimit: 'Daily reference limit',
+    resetPrefs: 'Reset defaults',
+    howTitle: 'How it works',
+    howFormula: 'Each drink decays with first-order kinetics: C(t) = dose × 0.5^((t − t₀) / half-life). The default 5-hour half-life reflects the average healthy adult.',
+    howPrivacy: 'All entries stay strictly in your browser storage. No account, no server upload, and offline single-file HTML ready. Export JSON regularly to back up.',
+    howBetaLang: 'Beta UI is currently full English and Traditional Chinese. Other languages use English product copy while help controls follow your selection.',
+    disclaimer: 'Educational estimate only — not medical advice. Caffeine sensitivity and metabolism vary widely by person, sleep debt, medications, and pregnancy.',
+    installNow: 'Install app',
+    otherApps: 'More apps by TaiOne ↗',
+    undo: 'Undo',
+    safeNow: 'Below {mg} mg — safe to sleep now',
+    safeAt: 'Below {mg} mg at {time} (in {dur})',
+    safeBeyond: 'Still above {mg} mg after 72h',
+    halfLifeMeta: 'Half-life: {h} h',
+    peakMeta: 'Scheduled later: {mg} mg',
+    peakNone: 'Today peak: {mg} mg',
+    leftNow: '{mg} mg left',
+    scheduledTag: 'Scheduled',
+    ariaEdit: 'Edit',
+    ariaDelete: 'Delete',
+    defaultDrink: 'Custom drink',
+    addedToast: 'Added {name} ({mg} mg)',
+    removedToast: 'Removed {name} ({mg} mg)',
+    clearedToast: 'Cleared {n} entries',
+    samplesCleared: 'Sample data cleared',
+    samplesLoaded: 'Loaded 3 sample drinks',
+    updatedToast: 'Entry updated',
+    prefsResetToast: 'Preferences reset to defaults',
+    backupDone: 'JSON backup downloaded',
+    importDone: 'Restored {n} entries',
+    importFail: 'Could not read backup file. Please choose a valid Caffeine Half-Life JSON file.',
+    storageCorrupt: 'Saved data looked corrupted and was reset safely.',
+    storageFull: 'Could not save to browser storage.',
+    shareCopied: 'Summary copied to clipboard',
+    shareSummary: 'Caffeine Half-Life · Now ~{now} mg · {sleep} (Today: {today}/{limit} mg, T½ {hl} h)',
+    errorMsg: 'An unexpected error occurred.',
+    reloadBtn: 'Recover',
+    curveAria: 'Caffeine decay curve showing {now} mg now and sleep threshold at {mg} mg.',
+    drinks: {
+      americano: 'Americano',
+      latte: 'Latte',
+      espresso: 'Espresso',
+      coldbrew: 'Cold Brew',
+      tea: 'Tea',
+      matcha: 'Matcha',
+      cola: 'Cola',
+      energy: 'Energy Drink'
+    }
+  },
+  'zh-TW': {
+    appTitle: '咖啡因半衰期代謝儀',
+    activeNow: '目前體內殘留',
+    sampleTag: '範例資料',
+    clearSamples: '從空白開始',
+    todayTotal: '今日總攝取',
+    curveTitle: '半衰期代謝曲線',
+    legCurve: '體內殘留',
+    legThresh: '{mg} mg 入睡線',
+    legSafe: '安心入睡點',
+    legIntake: '攝取時間',
+    quickAdd: '一鍵速記',
+    tapLogsNow: '點擊即刻記錄',
+    customDrink: '自訂飲品',
+    labelName: '飲品名稱',
+    labelMg: '毫克',
+    labelDay: '日期',
+    labelTime: '時間',
+    today: '今天',
+    yesterday: '昨天',
+    tomorrow: '明天',
+    now: '現在',
+    cancel: '取消',
+    save: '儲存',
+    logDrink: '記錄飲品',
+    intakeLog: '攝取紀錄',
+    emptyHint: '目前沒有紀錄。點擊上方飲品速記，或載入範例體驗曲線。',
+    loadSample: '載入範例紀錄',
+    exportJson: '備份 JSON',
+    importJson: '還原',
+    clearAll: '全部清空',
+    confirmClear: '確定清空？',
+    editTitle: '編輯紀錄',
+    shareStatus: '分享目前狀態',
+    prefsTitle: '個人參數設定',
+    prefHalfLife: '半衰期（小時）',
+    hlFast: '代謝快 3.5h',
+    hlAvg: '平均 5h',
+    hlSlow: '代謝慢 7h',
+    prefThreshold: '安心入睡門檻',
+    prefLimit: '每日參考上限',
+    resetPrefs: '恢復預設值',
+    howTitle: '計算方式與說明',
+    howFormula: '每杯飲品依一級代謝公式衰減：C(t) = 劑量 × 0.5^((t − t₀) / 半衰期)。預設 5 小時為健康成人平均值，一般飲用後約 30–60 分鐘達吸收高峰。',
+    howPrivacy: '所有紀錄只保存在本機瀏覽器，免登入、零上傳，也支援離線單檔 HTML。建議定期按「備份 JSON」保存資料。',
+    howBetaLang: 'Beta 版目前完整提供繁體中文與英文介面；其他語系僅說明框架切換當地語言，產品內容暫以英文顯示。',
+    disclaimer: '本工具僅供日常參考與衛生教育，不構成醫療建議。實際代謝速度會因體質、睡眠債、藥物與孕期等因素大幅不同。',
+    installNow: '安裝到主畫面',
+    otherApps: '查看 TaiOne 的其他應用程式 ↗',
+    undo: '復原',
+    safeNow: '已低於 {mg} mg — 現在可安心入睡',
+    safeAt: '{time} 降至 {mg} mg 以下（約 {dur} 後）',
+    safeBeyond: '72 小時後仍高於 {mg} mg',
+    halfLifeMeta: '半衰期：{h} 小時',
+    peakMeta: '稍後預計：{mg} mg',
+    peakNone: '今日峰值：{mg} mg',
+    leftNow: '剩 {mg} mg',
+    scheduledTag: '預定',
+    ariaEdit: '編輯',
+    ariaDelete: '刪除',
+    defaultDrink: '自訂飲品',
+    addedToast: '已記錄 {name}（{mg} mg）',
+    removedToast: '已刪除 {name}（{mg} mg）',
+    clearedToast: '已清空 {n} 筆紀錄',
+    samplesCleared: '已清除範例資料',
+    samplesLoaded: '已載入 3 筆範例飲品',
+    updatedToast: '已更新紀錄',
+    prefsResetToast: '已恢復預設參數',
+    backupDone: '已下載 JSON 備份檔',
+    importDone: '已還原 {n} 筆紀錄',
+    importFail: '無法讀取備份檔，請選擇有效的 JSON 備份檔。',
+    storageCorrupt: '偵測到本機資料異常，已安全重置。',
+    storageFull: '無法寫入瀏覽器儲存空間。',
+    shareCopied: '已複製今日摘要',
+    shareSummary: '咖啡因半衰期代謝儀 · 目前約 {now} mg · {sleep}（今日 {today}/{limit} mg，半衰期 {hl}h）',
+    errorMsg: '發生未預期錯誤。',
+    reloadBtn: '嘗試恢復',
+    curveAria: '咖啡因衰減曲線，目前約 {now} 毫克，安心入睡線 {mg} 毫克。',
+    drinks: {
+      americano: '美式咖啡',
+      latte: '拿鐵',
+      espresso: '濃縮咖啡',
+      coldbrew: '冷萃咖啡',
+      tea: '茶飲（綠/紅）',
+      matcha: '抹茶',
+      cola: '可樂',
+      energy: '能量飲料'
+    }
+  }
+});
+
+let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { langChoice ||= matchLanguage(localStorage.getItem(LANG_KEY)); } catch {}
+
+let state = {
+  schemaVersion: SCHEMA_VERSION,
+  prefs: { ...DEFAULT_PREFS },
+  entries: [],
+  isSample: false
+};
+
+let editingId = null;
+let clearArmedTimer = 0;
+let toastTimer = 0;
+let undoAction = null;
+let tickTimer = 0;
+let scrubTs = null;
+let lastChartBounds = null;
+let lastCorruptWarning = false;
+
+function currentLang() {
+  return langChoice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function uiLang() {
+  return currentLang() === 'zh-TW' ? 'zh-TW' : 'en';
+}
+
+function tx(key, vars = null) {
+  const dict = UI_TEXT[uiLang()];
+  let out = dict[key] ?? UI_TEXT.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) out = out.replaceAll('{' + k + '}', String(v));
+  }
+  return out;
+}
+
+function drinkLabel(entry) {
+  if (entry.preset && UI_TEXT[uiLang()].drinks[entry.preset]) {
+    return UI_TEXT[uiLang()].drinks[entry.preset];
+  }
+  return entry.name || tx('defaultDrink');
+}
+
+function clamp(num, min, max, fallback) {
+  const n = Number(num);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function makeSampleEntries(baseTs = Date.now()) {
+  const roundMin = t => Math.round(t / MIN_MS) * MIN_MS;
+  return [
+    { id: 's1', preset: 'americano', name: 'Americano', mg: 150, ts: roundMin(baseTs - 6 * HOUR_MS) },
+    { id: 's2', preset: 'latte', name: 'Latte', mg: 75, ts: roundMin(baseTs - 3 * HOUR_MS) },
+    { id: 's3', preset: 'tea', name: 'Tea', mg: 45, ts: roundMin(baseTs - 0.75 * HOUR_MS) }
+  ];
+}
+
+function sanitizePrefs(raw) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  return {
+    halfLifeHours: clamp(input.halfLifeHours, 3, 10, DEFAULT_PREFS.halfLifeHours),
+    sleepThresholdMg: Math.round(clamp(input.sleepThresholdMg, 20, 150, DEFAULT_PREFS.sleepThresholdMg)),
+    dailyLimitMg: Math.round(clamp(input.dailyLimitMg, 100, 600, DEFAULT_PREFS.dailyLimitMg))
+  };
+}
+
+function sanitizeEntries(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const out = [];
+  for (const item of rawList) {
+    if (!item || typeof item !== 'object') continue;
+    const mg = Math.round(clamp(item.mg, 1, 1000, NaN));
+    const ts = Number(item.ts);
+    if (!Number.isFinite(mg) || !Number.isFinite(ts) || ts < 946684800000 || ts > 4102444800000) continue;
+    const id = typeof item.id === 'string' && item.id.trim() ? item.id.slice(0, 48) : uid();
+    const preset = DRINK_PRESETS.some(p => p.id === item.preset) ? item.preset : null;
+    const name = typeof item.name === 'string' ? item.name.trim().slice(0, 40) : '';
+    out.push({ id, preset, name, mg, ts });
+  }
+  return out.slice(0, 500);
+}
+
+function uid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().slice(0, 12);
+  }
+  return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function loadState() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(DATA_KEY);
+  } catch {
+    state.entries = makeSampleEntries();
+    state.isSample = true;
+    return;
+  }
+  if (raw === null) {
+    state.entries = makeSampleEntries();
+    state.isSample = true;
+    return;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') throw Error('bad schema');
+    state = {
+      schemaVersion: SCHEMA_VERSION,
+      prefs: sanitizePrefs(parsed.prefs),
+      entries: sanitizeEntries(parsed.entries),
+      isSample: Boolean(parsed.isSample)
+    };
+  } catch {
+    lastCorruptWarning = true;
+    state = {
+      schemaVersion: SCHEMA_VERSION,
+      prefs: { ...DEFAULT_PREFS },
+      entries: makeSampleEntries(),
+      isSample: true
+    };
+    saveState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(DATA_KEY, JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      prefs: state.prefs,
+      entries: state.entries,
+      isSample: state.isSample
+    }));
+  } catch {
+    showToast(tx('storageFull'));
+  }
+}
+
+function isEditing() {
+  return Boolean(editingId && el('editDialog')?.open);
+}
+
+// Pharmacokinetics: C(t) = sum_{t_i <= t} mg_i * 0.5^((t - t_i)/halfLifeMs)
+function caffeineAt(ts, entries = state.entries, halfLifeHours = state.prefs.halfLifeHours) {
+  const halfMs = halfLifeHours * HOUR_MS;
+  let total = 0;
+  for (const d of entries) {
+    if (d.ts <= ts) {
+      total += d.mg * Math.pow(0.5, (ts - d.ts) / halfMs);
+    }
+  }
+  return total;
+}
+
+function entryResidual(entry, ts, halfLifeHours = state.prefs.halfLifeHours) {
+  if (entry.ts > ts) return 0;
+  return entry.mg * Math.pow(0.5, (ts - entry.ts) / (halfLifeHours * HOUR_MS));
+}
+
+function findSafeSleepTime(nowTs) {
+  const threshold = state.prefs.sleepThresholdMg;
+  const activeOrFuture = state.entries.filter(d => d.ts > nowTs - 72 * HOUR_MS && d.ts <= nowTs + 48 * HOUR_MS);
+  const current = caffeineAt(nowTs, activeOrFuture);
+  const futureDrinks = activeOrFuture.filter(d => d.ts > nowTs).sort((a, b) => a.ts - b.ts);
+
+  // Determine the latest peak point where level stays above threshold.
+  let start = nowTs;
+  if (current <= threshold && futureDrinks.every(d => caffeineAt(d.ts, activeOrFuture) <= threshold)) {
+    return { status: 'now', ts: nowTs, mg: current };
+  }
+  for (const fd of futureDrinks) {
+    if (caffeineAt(fd.ts, activeOrFuture) > threshold) {
+      start = fd.ts;
+    }
+  }
+  const horizon = start + 72 * HOUR_MS;
+  if (caffeineAt(horizon, activeOrFuture) > threshold) {
+    return { status: 'beyond', ts: null, mg: current };
+  }
+  let lo = start;
+  let hi = horizon;
+  for (let i = 0; i < 36; i++) {
+    const mid = (lo + hi) / 2;
+    if (caffeineAt(mid, activeOrFuture) > threshold) lo = mid;
+    else hi = mid;
+  }
+  return { status: 'later', ts: hi, mg: current };
+}
+
+function startOfDay(ts) {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function fmtClock(ts) {
+  const d = new Date(ts);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function fmtDayAndClock(ts, nowTs) {
+  const dayStart = startOfDay(nowTs);
+  const targetStart = startOfDay(ts);
+  const diffDays = Math.round((targetStart - dayStart) / DAY_MS);
+  const time = fmtClock(ts);
+  if (diffDays === 0) return `${tx('today')} ${time}`;
+  if (diffDays === -1) return `${tx('yesterday')} ${time}`;
+  if (diffDays === 1) return `${tx('tomorrow')} ${time}`;
+  const d = new Date(ts);
+  return `${d.getMonth() + 1}/${d.getDate()} ${time}`;
+}
+
+function fmtDuration(ms) {
+  const totalMin = Math.max(1, Math.round(ms / MIN_MS));
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (uiLang() === 'zh-TW') {
+    if (h === 0) return `${m} 分`;
+    if (m === 0) return `${h} 小時`;
+    return `${h} 小時 ${m} 分`;
+  }
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+function iconSvg(name) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" class="ico">${ICONS[name] || ICONS.cup}</svg>`;
+}
+
+function showToast(message, undoFn = null, durationMs = undoFn ? 5000 : 2000) {
+  const toast = el('toast');
+  const txt = el('toastText');
+  const btn = el('toastUndo');
+  if (!toast || !txt || !btn) return;
+  clearTimeout(toastTimer);
+  undoAction = typeof undoFn === 'function' ? undoFn : null;
+  txt.textContent = String(message ?? '');
+  btn.hidden = !undoAction;
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    undoAction = null;
+    btn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function hideToast() {
+  const toast = el('toast');
+  clearTimeout(toastTimer);
+  undoAction = null;
+  el('toastUndo').hidden = true;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function buildPresets() {
+  const grid = el('presetGrid');
+  grid.replaceChildren();
+  for (const p of DRINK_PRESETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-btn';
+    btn.dataset.preset = p.id;
+    const ico = document.createElement('span');
+    ico.className = 'preset-ico';
+    ico.innerHTML = iconSvg(p.icon);
+    const meta = document.createElement('span');
+    meta.className = 'preset-meta';
+    const name = document.createElement('span');
+    name.className = 'preset-name';
+    name.textContent = UI_TEXT[uiLang()].drinks[p.id];
+    const mg = document.createElement('span');
+    mg.className = 'preset-mg';
+    mg.dir = 'ltr';
+    mg.textContent = `${p.mg} mg`;
+    meta.append(name, mg);
+    btn.append(ico, meta);
+    btn.onclick = () => addEntry({
+      preset: p.id,
+      name: UI_TEXT.en.drinks[p.id],
+      mg: p.mg,
+      ts: Date.now()
+    });
+    grid.append(btn);
+  }
+}
+
+function addEntry({ preset = null, name = '', mg, ts }) {
+  const cleanMg = Math.round(clamp(mg, 1, 1000, 100));
+  const entry = { id: uid(), preset, name: name.trim().slice(0, 40), mg: cleanMg, ts };
+  const prevSample = state.isSample;
+  if (state.isSample) {
+    state.isSample = false;
+  }
+  state.entries.push(entry);
+  saveState();
+  render();
+  showToast(tx('addedToast', { name: drinkLabel(entry), mg: entry.mg }), () => {
+    state.entries = state.entries.filter(x => x.id !== entry.id);
+    state.isSample = prevSample;
+    saveState();
+    render();
+  });
+}
+
+function removeEntry(id) {
+  const idx = state.entries.findIndex(x => x.id === id);
+  if (idx === -1) return;
+  const removed = state.entries[idx];
+  const prevSample = state.isSample;
+  state.entries.splice(idx, 1);
+  saveState();
+  render();
+  showToast(tx('removedToast', { name: drinkLabel(removed), mg: removed.mg }), () => {
+    state.entries.splice(Math.min(idx, state.entries.length), 0, removed);
+    state.isSample = prevSample;
+    saveState();
+    render();
+  });
+}
+
+function timestampFromDayAndTime(dayVal, timeStr, nowTs = Date.now()) {
+  const [hStr, mStr] = String(timeStr || '').split(':');
+  const h = Math.max(0, Math.min(23, Number(hStr) || 0));
+  const m = Math.max(0, Math.min(59, Number(mStr) || 0));
+  const d = new Date(startOfDay(nowTs));
+  if (dayVal === 'yesterday') d.setDate(d.getDate() - 1);
+  d.setHours(h, m, 0, 0);
+  return d.getTime();
+}
+
+function setFormTimeInputs(dayId, timeId, ts, nowTs = Date.now()) {
+  const diffDays = Math.round((startOfDay(ts) - startOfDay(nowTs)) / DAY_MS);
+  el(dayId).value = diffDays < 0 ? 'yesterday' : 'today';
+  el(timeId).value = fmtClock(ts);
+}
+
+function openEdit(entry) {
+  editingId = entry.id;
+  el('editName').value = drinkLabel(entry);
+  el('editMg').value = String(entry.mg);
+  setFormTimeInputs('editDay', 'editTime', entry.ts);
+  el('editDialog').showModal();
+  el('editMg').focus();
+}
+
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+function renderCurve(nowTs, safeInfo) {
+  const svg = el('curveSvg');
+  const W = 640, H = 236;
+  const padL = 46, padR = 18, padT = 20, padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const recentDrinks = state.entries.filter(d => d.ts >= nowTs - 12 * HOUR_MS && d.ts <= nowTs + 24 * HOUR_MS);
+  const earliest = recentDrinks.length ? Math.min(...recentDrinks.map(d => d.ts)) : nowTs - 6 * HOUR_MS;
+  const startTs = Math.min(nowTs - 6 * HOUR_MS, Math.max(nowTs - 12 * HOUR_MS, earliest - 30 * MIN_MS));
+  let endTs = nowTs + 16 * HOUR_MS;
+  if (safeInfo.status === 'later' && safeInfo.ts) {
+    endTs = Math.max(endTs, Math.min(nowTs + 28 * HOUR_MS, safeInfo.ts + 2 * HOUR_MS));
+  }
+  const span = Math.max(HOUR_MS, endTs - startTs);
+
+  const samples = 128;
+  const pts = [];
+  let maxVal = state.prefs.sleepThresholdMg;
+  for (let i = 0; i <= samples; i++) {
+    const t = startTs + (span * i) / samples;
+    const v = caffeineAt(t);
+    pts.push({ t, v });
+    if (v > maxVal) maxVal = v;
+  }
+  // Ensure exact spikes at drink timestamps inside window appear crisp.
+  for (const d of recentDrinks) {
+    if (d.ts >= startTs && d.ts <= endTs) {
+      const before = caffeineAt(d.ts - 1);
+      const after = caffeineAt(d.ts);
+      pts.push({ t: d.ts - 1, v: before });
+      pts.push({ t: d.ts, v: after });
+      if (after > maxVal) maxVal = after;
+    }
+  }
+  pts.sort((a, b) => a.t - b.t);
+
+  const rawMaxY = Math.max(state.prefs.sleepThresholdMg * 2, maxVal * 1.16, 150);
+  const maxY = Math.ceil(rawMaxY / 50) * 50;
+
+  const xOf = t => padL + ((t - startTs) / span) * plotW;
+  const yOf = v => padT + plotH - (Math.min(v, maxY) / maxY) * plotH;
+
+  lastChartBounds = { padL, plotW, startTs, endTs, span, maxY, yOf, xOf, padT, plotH, nowTs };
+
+  svg.replaceChildren();
+  const defs = svgEl('defs');
+  const grad = svgEl('linearGradient', { id: 'cafGrad', x1: '0', y1: '0', x2: '0', y2: '1' });
+  grad.append(
+    svgEl('stop', { offset: '0%', 'stop-color': '#7a4424', 'stop-opacity': '0.28' }),
+    svgEl('stop', { offset: '100%', 'stop-color': '#7a4424', 'stop-opacity': '0.02' })
+  );
+  defs.append(grad);
+  svg.append(defs);
+
+  // Calm sage sleep zone below threshold
+  const threshY = yOf(state.prefs.sleepThresholdMg);
+  svg.append(svgEl('rect', {
+    x: padL, y: threshY, width: plotW, height: Math.max(0, padT + plotH - threshY),
+    fill: '#256146', 'fill-opacity': '0.08'
+  }));
+
+  // Horizontal grid + Y labels
+  const stepY = maxY <= 200 ? 50 : maxY <= 400 ? 100 : 150;
+  for (let yVal = 0; yVal <= maxY; yVal += stepY) {
+    const yy = yOf(yVal);
+    svg.append(svgEl('line', {
+      x1: padL, y1: yy, x2: padL + plotW, y2: yy,
+      stroke: '#e6dfd4', 'stroke-width': yVal === 0 ? 1.2 : 1
+    }));
+    const lbl = svgEl('text', {
+      x: padL - 7, y: yy + 4, 'text-anchor': 'end',
+      fill: '#7b6d62', 'font-size': '11', 'font-variant-numeric': 'tabular-nums'
+    });
+    lbl.textContent = String(yVal);
+    svg.append(lbl);
+  }
+
+  // X time ticks (clean 4h or 6h intervals)
+  const stepH = span > 28 * HOUR_MS ? 6 : 4;
+  const firstTick = Math.ceil(startTs / (stepH * HOUR_MS)) * (stepH * HOUR_MS);
+  for (let t = firstTick; t <= endTs; t += stepH * HOUR_MS) {
+    const xx = xOf(t);
+    svg.append(svgEl('line', {
+      x1: xx, y1: padT, x2: xx, y2: padT + plotH,
+      stroke: '#efe9e0', 'stroke-width': 1
+    }));
+    const lbl = svgEl('text', {
+      x: xx, y: H - 11, 'text-anchor': 'middle',
+      fill: '#7b6d62', 'font-size': '11', 'font-variant-numeric': 'tabular-nums'
+    });
+    lbl.textContent = fmtClock(t);
+    svg.append(lbl);
+  }
+
+  // Threshold dashed line
+  svg.append(svgEl('line', {
+    x1: padL, y1: threshY, x2: padL + plotW, y2: threshY,
+    stroke: '#256146', 'stroke-width': 1.5, 'stroke-dasharray': '5 4'
+  }));
+  const tTag = svgEl('text', {
+    x: padL + plotW - 4, y: Math.max(padT + 11, threshY - 5),
+    'text-anchor': 'end', fill: '#256146', 'font-size': '11', 'font-weight': '600'
+  });
+  tTag.textContent = `${state.prefs.sleepThresholdMg} mg`;
+  svg.append(tTag);
+
+  // Curve area & line
+  const pathPts = pts.map(p => `${xOf(p.t).toFixed(1)},${yOf(p.v).toFixed(1)}`);
+  const lineD = 'M' + pathPts.join(' L');
+  const areaD = `${lineD} L${xOf(endTs).toFixed(1)},${(padT + plotH).toFixed(1)} L${xOf(startTs).toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+  svg.append(svgEl('path', { d: areaD, fill: 'url(#cafGrad)' }));
+  svg.append(svgEl('path', {
+    d: lineD, fill: 'none', stroke: '#7a4424', 'stroke-width': 2.5,
+    'stroke-linejoin': 'round', 'stroke-linecap': 'round'
+  }));
+
+  // Intake dots along baseline
+  for (const d of recentDrinks) {
+    if (d.ts < startTs || d.ts > endTs) continue;
+    const dx = xOf(d.ts);
+    const dy = yOf(caffeineAt(d.ts));
+    svg.append(svgEl('circle', {
+      cx: dx, cy: padT + plotH, r: 4, fill: '#b57b52', stroke: '#fffdf9', 'stroke-width': 1.5
+    }));
+    svg.append(svgEl('circle', {
+      cx: dx, cy: dy, r: 3, fill: '#7a4424', opacity: 0.55
+    }));
+  }
+
+  // Safe sleep marker
+  if (safeInfo.status === 'later' && safeInfo.ts && safeInfo.ts >= startTs && safeInfo.ts <= endTs) {
+    const sx = xOf(safeInfo.ts);
+    svg.append(svgEl('circle', {
+      cx: sx, cy: threshY, r: 6.5, fill: '#fffdf9', stroke: '#256146', 'stroke-width': 2.5
+    }));
+    const anchor = sx > W - 90 ? 'end' : 'middle';
+    const safeText = svgEl('text', {
+      x: anchor === 'end' ? sx - 8 : sx,
+      y: Math.max(padT + 14, threshY - 11),
+      'text-anchor': anchor, fill: '#256146', 'font-size': '11.5', 'font-weight': '700'
+    });
+    safeText.textContent = fmtClock(safeInfo.ts);
+    svg.append(safeText);
+  }
+
+  // Now vertical line + dot
+  const nowX = xOf(nowTs);
+  const nowMg = caffeineAt(nowTs);
+  const nowY = yOf(nowMg);
+  svg.append(svgEl('line', {
+    x1: nowX, y1: padT, x2: nowX, y2: padT + plotH,
+    stroke: '#7a4424', 'stroke-width': 1.25, 'stroke-dasharray': '3 3', opacity: 0.7
+  }));
+  svg.append(svgEl('circle', {
+    cx: nowX, cy: nowY, r: 5.5, fill: '#7a4424', stroke: '#fffdf9', 'stroke-width': 2.2
+  }));
+
+  // Scrub crosshair group (hidden unless scrubbing)
+  const cross = svgEl('g', { id: 'scrubCross', visibility: scrubTs !== null ? 'visible' : 'hidden' });
+  cross.append(svgEl('line', {
+    id: 'scrubLine', x1: nowX, y1: padT, x2: nowX, y2: padT + plotH,
+    stroke: '#2d241e', 'stroke-width': 1, opacity: 0.45
+  }));
+  cross.append(svgEl('circle', {
+    id: 'scrubDot', cx: nowX, cy: nowY, r: 5,
+    fill: '#2d241e', stroke: '#fffdf9', 'stroke-width': 2
+  }));
+  svg.append(cross);
+
+  const displayTs = scrubTs !== null ? scrubTs : nowTs;
+  const displayMg = Math.round(caffeineAt(displayTs));
+  updateScrubReadout(displayTs, displayMg, scrubTs === null);
+  svg.setAttribute('aria-label', tx('curveAria', { now: Math.round(nowMg), mg: state.prefs.sleepThresholdMg }));
+}
+
+function updateScrubReadout(ts, mg, isNow) {
+  const prefix = isNow ? tx('now') + ' · ' : '';
+  el('scrubReadout').textContent = `${prefix}${fmtClock(ts)} · ${mg} mg`;
+  const cross = el('scrubCross');
+  if (!cross || !lastChartBounds) return;
+  if (isNow) {
+    cross.setAttribute('visibility', 'hidden');
+    return;
+  }
+  const cx = lastChartBounds.xOf(ts);
+  const cy = lastChartBounds.yOf(caffeineAt(ts));
+  cross.setAttribute('visibility', 'visible');
+  el('scrubLine').setAttribute('x1', cx);
+  el('scrubLine').setAttribute('x2', cx);
+  el('scrubDot').setAttribute('cx', cx);
+  el('scrubDot').setAttribute('cy', cy);
+}
+
+function handleChartPointer(ev) {
+  if (!lastChartBounds) return;
+  const svg = el('curveSvg');
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const vbX = ((ev.clientX - rect.left) / rect.width) * 640;
+  const clampedX = Math.max(lastChartBounds.padL, Math.min(lastChartBounds.padL + lastChartBounds.plotW, vbX));
+  const ratio = (clampedX - lastChartBounds.padL) / lastChartBounds.plotW;
+  scrubTs = lastChartBounds.startTs + ratio * lastChartBounds.span;
+  updateScrubReadout(scrubTs, Math.round(caffeineAt(scrubTs)), false);
+}
+
+function renderList(nowTs) {
+  const list = el('drinkList');
+  list.replaceChildren();
+  const sorted = [...state.entries].sort((a, b) => b.ts - a.ts);
+  el('logCount').textContent = String(sorted.length);
+  el('emptyState').hidden = sorted.length > 0;
+  el('clearAll').disabled = sorted.length === 0;
+
+  for (const entry of sorted) {
+    const isFuture = entry.ts > nowTs + MIN_MS;
+    const rem = isFuture ? entry.mg : Math.round(entryResidual(entry, nowTs));
+    const li = document.createElement('li');
+    li.className = 'drink-item' + (isFuture ? ' future' : '');
+
+    const presetObj = DRINK_PRESETS.find(p => p.id === entry.preset);
+    const ico = document.createElement('span');
+    ico.className = 'preset-ico';
+    ico.innerHTML = iconSvg(presetObj ? presetObj.icon : 'cup');
+
+    const main = document.createElement('div');
+    main.className = 'drink-main';
+    const title = document.createElement('span');
+    title.className = 'drink-title';
+    title.textContent = drinkLabel(entry);
+    const sub = document.createElement('span');
+    sub.className = 'drink-sub';
+    const timeSpan = document.createElement('span');
+    timeSpan.textContent = fmtDayAndClock(entry.ts, nowTs);
+    sub.append(timeSpan);
+    if (isFuture) {
+      const fTag = document.createElement('span');
+      fTag.textContent = tx('scheduledTag');
+      sub.append(fTag);
+    }
+    main.append(title, sub);
+
+    const mgCol = document.createElement('div');
+    mgCol.className = 'drink-mg';
+    mgCol.dir = 'ltr';
+    const totalEl = document.createElement('strong');
+    totalEl.textContent = `${entry.mg} mg`;
+    const leftEl = document.createElement('span');
+    leftEl.textContent = isFuture ? '—' : tx('leftNow', { mg: rem });
+    mgCol.append(totalEl, leftEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'mini-btn';
+    editBtn.setAttribute('aria-label', `${tx('ariaEdit')} ${drinkLabel(entry)}`);
+    editBtn.innerHTML = iconSvg('edit');
+    editBtn.onclick = () => openEdit(entry);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'mini-btn del';
+    delBtn.setAttribute('aria-label', `${tx('ariaDelete')} ${drinkLabel(entry)}`);
+    delBtn.innerHTML = iconSvg('trash');
+    delBtn.onclick = () => removeEntry(entry.id);
+    actions.append(editBtn, delBtn);
+
+    li.append(ico, main, mgCol, actions);
+    list.append(li);
+  }
+}
+
+function renderPrefs() {
+  el('prefHalfLife').value = String(state.prefs.halfLifeHours);
+  el('prefHalfLifeVal').textContent = `${state.prefs.halfLifeHours.toFixed(1)} h`;
+  el('prefThreshold').value = String(state.prefs.sleepThresholdMg);
+  el('prefThresholdVal').textContent = `${state.prefs.sleepThresholdMg} mg`;
+  el('prefLimit').value = String(state.prefs.dailyLimitMg);
+  el('prefLimitVal').textContent = `${state.prefs.dailyLimitMg} mg`;
+}
+
+function getSleepMessage(safeInfo) {
+  const th = state.prefs.sleepThresholdMg;
+  if (safeInfo.status === 'now') return tx('safeNow', { mg: th });
+  if (safeInfo.status === 'beyond') return tx('safeBeyond', { mg: th });
+  const dur = fmtDuration(safeInfo.ts - Date.now());
+  return tx('safeAt', { mg: th, time: fmtClock(safeInfo.ts), dur });
+}
+
+function render() {
+  const nowTs = Date.now();
+  const nowMg = caffeineAt(nowTs);
+  const roundedNow = Math.round(nowMg);
+  const safeInfo = findSafeSleepTime(nowTs);
+
+  el('currentMg').textContent = String(roundedNow);
+  el('sampleBadge').hidden = !state.isSample;
+
+  const pill = el('sleepPill');
+  pill.className = 'sleep-pill ' + (safeInfo.status === 'now' ? 'safe' : (nowMg > state.prefs.dailyLimitMg * 0.75 || safeInfo.status === 'beyond' ? 'high' : 'wait'));
+  el('sleepText').textContent = getSleepMessage(safeInfo);
+
+  const dayStart = startOfDay(nowTs);
+  const dayEnd = dayStart + DAY_MS;
+  const todayDrinks = state.entries.filter(d => d.ts >= dayStart && d.ts < dayEnd);
+  const todaySum = todayDrinks.reduce((s, d) => s + d.mg, 0);
+  const futureSum = todayDrinks.filter(d => d.ts > nowTs).reduce((s, d) => s + d.mg, 0);
+  const limit = state.prefs.dailyLimitMg;
+  const pct = Math.min(100, Math.round((todaySum / limit) * 100));
+
+  el('dailyNumbers').textContent = `${todaySum} / ${limit} mg`;
+  const fill = el('dailyFill');
+  fill.style.width = `${pct}%`;
+  fill.className = 'meter-fill' + (todaySum > limit ? ' over' : todaySum >= limit * 0.8 ? ' warn' : '');
+  const meter = el('dailyMeter');
+  meter.setAttribute('aria-valuemax', String(limit));
+  meter.setAttribute('aria-valuenow', String(todaySum));
+
+  el('halfLifeNote').textContent = tx('halfLifeMeta', { h: state.prefs.halfLifeHours.toFixed(1) });
+  if (futureSum > 0) {
+    el('peakNote').textContent = tx('peakMeta', { mg: futureSum });
+  } else {
+    let peak = roundedNow;
+    for (const d of todayDrinks) {
+      const v = Math.round(caffeineAt(d.ts));
+      if (v > peak) peak = v;
+    }
+    el('peakNote').textContent = tx('peakNone', { mg: peak });
+  }
+
+  el('legThreshLabel').textContent = tx('legThresh', { mg: state.prefs.sleepThresholdMg });
+  renderCurve(nowTs, safeInfo);
+  renderList(nowTs);
+  renderPrefs();
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = tx('appTitle');
+  const langSelect = el('language');
+  langSelect.options[0].textContent = t.auto;
+  langSelect.value = langChoice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    if (el(id) && t[id]) el(id).setAttribute('aria-label', t[id]);
+  }
+  el('closeEdit').setAttribute('aria-label', t.close);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    if (t[node.dataset.text]) node.textContent = t[node.dataset.text];
+  }
+  for (const node of document.querySelectorAll('[data-i18n]')) {
+    node.textContent = tx(node.dataset.i18n);
+  }
+  el('errorText').textContent = tx('errorMsg');
+  el('errorReload').textContent = tx('reloadBtn');
+  el('customName').placeholder = tx('defaultDrink');
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'caffeine-half', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  buildPresets();
+  render();
+}
+
+function exportBackup() {
+  const payload = {
+    app: 'caffeine-half',
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    prefs: state.prefs,
+    entries: state.entries
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.setAttribute('href', url);
+  a.download = `caffeine-half-backup-${stamp}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(tx('backupDone'));
+}
+
+async function importBackup(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const list = Array.isArray(parsed) ? parsed : parsed?.entries;
+    if (!Array.isArray(list)) throw Error('invalid');
+    const clean = sanitizeEntries(list);
+    state.entries = clean;
+    if (parsed?.prefs) state.prefs = sanitizePrefs(parsed.prefs);
+    state.isSample = false;
+    saveState();
+    render();
+    showToast(tx('importDone', { n: clean.length }));
+  } catch {
+    showToast(tx('importFail'), null, 3200);
+  }
+}
+
+async function shareSummary() {
+  const nowTs = Date.now();
+  const safeInfo = findSafeSleepTime(nowTs);
+  const dayStart = startOfDay(nowTs);
+  const todaySum = state.entries.filter(d => d.ts >= dayStart && d.ts < dayStart + DAY_MS).reduce((s, d) => s + d.mg, 0);
+  const text = tx('shareSummary', {
+    now: Math.round(caffeineAt(nowTs)),
+    sleep: getSleepMessage(safeInfo),
+    today: todaySum,
+    limit: state.prefs.dailyLimitMg,
+    hl: state.prefs.halfLifeHours.toFixed(1)
+  });
+  const shareUrl = location.origin === 'https://peterkuo.github.io'
+    ? 'https://peterkuo.github.io/caffeine-half/'
+    : undefined;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(shareUrl ? { title: tx('appTitle'), text, url: shareUrl } : { title: tx('appTitle'), text });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  const full = shareUrl ? `${text}\n${shareUrl}` : text;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(full);
+      showToast(tx('shareCopied'));
+      return;
+    } catch {}
+  }
+  showToast(text, null, 3500);
+}
+
+function startTicker() {
+  clearInterval(tickTimer);
+  tickTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') render();
+  }, 30_000);
+}
+
+function bindEvents() {
+  const langSelect = el('language');
+  langSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) langSelect.add(new Option(text.name, code));
+  langSelect.onchange = () => {
+    langChoice = matchLanguage(langSelect.value);
+    try {
+      if (langChoice) localStorage.setItem(LANG_KEY, langChoice);
+      else localStorage.removeItem(LANG_KEY);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!langChoice) translate(); });
+
+  el('help').onclick = () => el('helpDialog').showModal();
+  el('close').onclick = () => el('helpDialog').close();
+  el('closeEdit').onclick = () => { editingId = null; el('editDialog').close(); };
+  el('cancelEdit').onclick = () => { editingId = null; el('editDialog').close(); };
+  el('editDialog').addEventListener('close', () => { editingId = null; });
+
+  el('shareBtn').onclick = () => { shareSummary(); };
+  el('toastUndo').onclick = () => {
+    const fn = undoAction;
+    hideToast();
+    if (fn) fn();
+  };
+
+  el('clearSamples').onclick = () => {
+    const prev = [...state.entries];
+    state.entries = [];
+    state.isSample = false;
+    saveState();
+    render();
+    showToast(tx('samplesCleared'), () => {
+      state.entries = prev;
+      state.isSample = true;
+      saveState();
+      render();
+    });
+  };
+
+  el('loadSampleBtn').onclick = () => {
+    state.entries = makeSampleEntries();
+    state.isSample = true;
+    saveState();
+    render();
+    showToast(tx('samplesLoaded'));
+  };
+
+  const toggleCustom = el('toggleCustom');
+  const customForm = el('customForm');
+  const setCustomOpen = open => {
+    customForm.hidden = !open;
+    toggleCustom.setAttribute('aria-expanded', String(open));
+    if (open) {
+      setFormTimeInputs('customDay', 'customTime', Date.now());
+      el('customMg').focus();
+    }
+  };
+  toggleCustom.onclick = () => setCustomOpen(customForm.hidden);
+  el('cancelCustom').onclick = () => setCustomOpen(false);
+
+  el('chipNow').onclick = () => setFormTimeInputs('customDay', 'customTime', Date.now());
+  el('chip30').onclick = () => setFormTimeInputs('customDay', 'customTime', Date.now() - 30 * MIN_MS);
+  el('chip60').onclick = () => setFormTimeInputs('customDay', 'customTime', Date.now() - HOUR_MS);
+  el('chip120').onclick = () => setFormTimeInputs('customDay', 'customTime', Date.now() - 2 * HOUR_MS);
+
+  customForm.onsubmit = ev => {
+    ev.preventDefault();
+    const mg = Math.round(clamp(el('customMg').value, 1, 1000, NaN));
+    if (!Number.isFinite(mg)) return;
+    const name = el('customName').value.trim();
+    const ts = timestampFromDayAndTime(el('customDay').value, el('customTime').value);
+    addEntry({ preset: null, name, mg, ts });
+    el('customName').value = '';
+    setCustomOpen(false);
+  };
+
+  el('editForm').onsubmit = ev => {
+    ev.preventDefault();
+    const entry = state.entries.find(x => x.id === editingId);
+    if (!entry) { el('editDialog').close(); return; }
+    const mg = Math.round(clamp(el('editMg').value, 1, 1000, NaN));
+    if (!Number.isFinite(mg)) return;
+    const rawName = el('editName').value.trim().slice(0, 40);
+    if (rawName && rawName !== drinkLabel(entry)) entry.preset = null;
+    entry.name = rawName;
+    entry.mg = mg;
+    entry.ts = timestampFromDayAndTime(el('editDay').value, el('editTime').value);
+    state.isSample = false;
+    editingId = null;
+    saveState();
+    el('editDialog').close();
+    render();
+    showToast(tx('updatedToast'));
+  };
+
+  el('exportJson').onclick = exportBackup;
+  el('importJson').onclick = () => el('importFile').click();
+  el('importFile').onchange = ev => {
+    const file = ev.target.files?.[0];
+    ev.target.value = '';
+    importBackup(file);
+  };
+
+  const clearBtn = el('clearAll');
+  const disarmClear = () => {
+    clearTimeout(clearArmedTimer);
+    clearBtn.classList.remove('confirming');
+    clearBtn.textContent = tx('clearAll');
+  };
+  clearBtn.onclick = () => {
+    if (!state.entries.length) return;
+    if (!clearBtn.classList.contains('confirming')) {
+      clearBtn.classList.add('confirming');
+      clearBtn.textContent = tx('confirmClear');
+      clearArmedTimer = setTimeout(disarmClear, 4000);
+      return;
+    }
+    disarmClear();
+    const prevEntries = [...state.entries];
+    const prevSample = state.isSample;
+    const n = prevEntries.length;
+    state.entries = [];
+    state.isSample = false;
+    saveState();
+    render();
+    showToast(tx('clearedToast', { n }), () => {
+      state.entries = prevEntries;
+      state.isSample = prevSample;
+      saveState();
+      render();
+    });
+  };
+
+  const applyPref = () => {
+    state.prefs = sanitizePrefs({
+      halfLifeHours: el('prefHalfLife').value,
+      sleepThresholdMg: el('prefThreshold').value,
+      dailyLimitMg: el('prefLimit').value
+    });
+    saveState();
+    render();
+  };
+  el('prefHalfLife').oninput = applyPref;
+  el('prefThreshold').oninput = applyPref;
+  el('prefLimit').oninput = applyPref;
+  el('hlFast').onclick = () => { el('prefHalfLife').value = '3.5'; applyPref(); };
+  el('hlAvg').onclick = () => { el('prefHalfLife').value = '5'; applyPref(); };
+  el('hlSlow').onclick = () => { el('prefHalfLife').value = '7'; applyPref(); };
+  el('resetPrefs').onclick = () => {
+    state.prefs = { ...DEFAULT_PREFS };
+    saveState();
+    render();
+    showToast(tx('prefsResetToast'));
+  };
+
+  const svg = el('curveSvg');
+  svg.addEventListener('pointerdown', handleChartPointer);
+  svg.addEventListener('pointermove', ev => {
+    if (ev.pointerType === 'mouse' || ev.buttons > 0) handleChartPointer(ev);
+  });
+  svg.addEventListener('pointerleave', () => {
+    scrubTs = null;
+    render();
+  });
+
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === '?' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+      ev.preventDefault();
+      if (!el('helpDialog').open) el('helpDialog').showModal();
+    }
+  });
+
+  el('errorReload').onclick = () => {
+    try {
+      for (const d of document.querySelectorAll('dialog[open]')) d.close();
+      loadState();
+      translate();
+      el('errorBanner').hidden = true;
+    } catch {
+      try { localStorage.removeItem(DATA_KEY); } catch {}
+      state = { schemaVersion: SCHEMA_VERSION, prefs: { ...DEFAULT_PREFS }, entries: makeSampleEntries(), isSample: true };
+      translate();
+      el('errorBanner').hidden = true;
+    }
+  };
+  window.addEventListener('error', () => { el('errorBanner').hidden = false; });
+  window.addEventListener('unhandledrejection', () => { el('errorBanner').hidden = false; });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      render();
+      startTicker();
+    } else {
+      clearInterval(tickTimer);
+    }
+  });
+  window.addEventListener('pagehide', () => clearInterval(tickTimer));
+}
+
+el('version').textContent = RELEASE;
+loadState();
+bindEvents();
+translate();
+startTicker();
+if (lastCorruptWarning) showToast(tx('storageCorrupt'), null, 3200);
+</script>
+</body>
+</html>

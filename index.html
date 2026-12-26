@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f2eb">
+  <meta name="description" content="Caffeine Half-Life — log coffee, tea and energy drinks to track residual caffeine with a 5-hour half-life curve and safe sleep time. 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Caffeine Half-Life">
+  <meta property="og:description" content="Track coffee &amp; tea caffeine mg, live 5-hour half-life decay curve, and safe sleep time. Zero account, 100% offline.">
+  <title>Caffeine Half-Life</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText">Something went wrong.</span>
+    <button id="errorReload" type="button">Recover</button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="appTitle" data-i18n="appTitle">Caffeine Half-Life</h1>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small><small class="beta-tag"> · Beta</small><small class="author-tag"> by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div class="bento">
+      <div class="col-primary">
+        <section class="card status-card" aria-labelledby="statusLabel">
+          <div class="card-head">
+            <span id="statusLabel" class="eyebrow" data-i18n="activeNow">In your body now</span>
+            <span id="sampleBadge" class="sample-pill" hidden>
+              <span data-i18n="sampleTag">Sample data</span>
+              <button id="clearSamples" type="button" class="pill-btn" data-i18n="clearSamples">Start fresh</button>
+            </span>
+          </div>
+
+          <div class="hero-readout">
+            <output id="currentMg" dir="ltr">0</output>
+            <span class="unit" dir="ltr">mg</span>
+          </div>
+
+          <div id="sleepPill" class="sleep-pill safe" role="status" aria-live="polite">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="ico">
+              <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/>
+            </svg>
+            <span id="sleepText"></span>
+          </div>
+
+          <div class="meter-wrap">
+            <div class="meter-meta">
+              <span data-i18n="todayTotal">Today's intake</span>
+              <span id="dailyNumbers" class="num" dir="ltr">0 / 400 mg</span>
+            </div>
+            <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="400" aria-valuenow="0" id="dailyMeter">
+              <div class="meter-fill" id="dailyFill"></div>
+            </div>
+            <div class="meta-row">
+              <span id="halfLifeNote" class="muted-small"></span>
+              <span id="peakNote" class="muted-small"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card chart-card" aria-labelledby="chartTitle">
+          <div class="card-head chart-head">
+            <h2 id="chartTitle" class="card-title" data-i18n="curveTitle">Half-life curve</h2>
+            <span id="scrubReadout" class="scrub-readout num" dir="ltr"></span>
+          </div>
+          <div class="chart-frame" dir="ltr">
+            <svg id="curveSvg" viewBox="0 0 640 236" role="img" aria-label="Caffeine decay curve"></svg>
+          </div>
+          <div class="legend" dir="ltr">
+            <span class="leg-item"><i class="sw sw-curve"></i><span data-i18n="legCurve">Residual</span></span>
+            <span class="leg-item"><i class="sw sw-thresh"></i><span id="legThreshLabel">50 mg sleep line</span></span>
+            <span class="leg-item"><i class="sw sw-safe"></i><span data-i18n="legSafe">Safe sleep</span></span>
+            <span class="leg-item"><i class="sw sw-drink"></i><span data-i18n="legIntake">Intake</span></span>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-side">
+        <section class="card add-card" aria-labelledby="addTitle">
+          <div class="card-head">
+            <h2 id="addTitle" class="card-title" data-i18n="quickAdd">Quick add</h2>
+            <span class="muted-small" data-i18n="tapLogsNow">Tap to log now</span>
+          </div>
+          <div id="presetGrid" class="preset-grid"></div>
+          <div class="custom-wrap">
+            <button id="toggleCustom" type="button" class="primary-btn" aria-expanded="false" aria-controls="customForm">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-i18n="customDrink">Custom drink</span>
+            </button>
+            <form id="customForm" class="custom-form" hidden>
+              <div class="form-row">
+                <label class="field grow">
+                  <span data-i18n="labelName">Drink name</span>
+                  <input id="customName" type="text" maxlength="40" autocomplete="off">
+                </label>
+                <label class="field field-mg">
+                  <span data-i18n="labelMg">mg</span>
+                  <input id="customMg" type="number" min="1" max="1000" step="1" value="100" inputmode="numeric" required>
+                </label>
+              </div>
+              <div class="form-row">
+                <label class="field">
+                  <span data-i18n="labelDay">Day</span>
+                  <select id="customDay">
+                    <option value="today" data-i18n="today">Today</option>
+                    <option value="yesterday" data-i18n="yesterday">Yesterday</option>
+                  </select>
+                </label>
+                <label class="field grow">
+                  <span data-i18n="labelTime">Time</span>
+                  <input id="customTime" type="time" required>
+                </label>
+              </div>
+              <div class="time-chips">
+                <button id="chipNow" type="button" class="chip-btn" data-i18n="now">Now</button>
+                <button id="chip30" type="button" class="chip-btn" dir="ltr">-30m</button>
+                <button id="chip60" type="button" class="chip-btn" dir="ltr">-1h</button>
+                <button id="chip120" type="button" class="chip-btn" dir="ltr">-2h</button>
+              </div>
+              <div class="form-actions">
+                <button id="cancelCustom" type="button" class="secondary-btn" data-i18n="cancel">Cancel</button>
+                <button type="submit" class="primary-btn" data-i18n="logDrink">Log drink</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="card log-card" aria-labelledby="logTitle">
+          <div class="card-head">
+            <h2 id="logTitle" class="card-title" data-i18n="intakeLog">Intake log</h2>
+            <span id="logCount" class="count-pill num" dir="ltr">0</span>
+          </div>
+          <ul id="drinkList" class="drink-list"></ul>
+          <div id="emptyState" class="empty-state" hidden>
+            <p data-i18n="emptyHint">No drinks logged yet. Tap a preset above or load a sample day.</p>
+            <button id="loadSampleBtn" type="button" class="secondary-btn" data-i18n="loadSample">Load sample day</button>
+          </div>
+          <div class="log-footer">
+            <button id="exportJson" type="button" class="ghost-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span data-i18n="exportJson">Backup JSON</span>
+            </button>
+            <button id="importJson" type="button" class="ghost-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span data-i18n="importJson">Restore</span>
+            </button>
+            <input id="importFile" type="file" accept=".json,application/json" hidden>
+            <button id="clearAll" type="button" class="ghost-btn danger-ghost" data-i18n="clearAll">Clear all</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="editDialog" class="sheet" aria-labelledby="editHeading">
+    <form id="editForm" method="dialog">
+      <div class="sheet-head">
+        <h2 id="editHeading" data-i18n="editTitle">Edit entry</h2>
+        <button id="closeEdit" type="button" class="icon-btn" aria-label="Close">×</button>
+      </div>
+      <div class="form-row">
+        <label class="field grow">
+          <span data-i18n="labelName">Drink name</span>
+          <input id="editName" type="text" maxlength="40" autocomplete="off">
+        </label>
+        <label class="field field-mg">
+          <span data-i18n="labelMg">mg</span>
+          <input id="editMg" type="number" min="1" max="1000" step="1" inputmode="numeric" required>
+        </label>
+      </div>
+      <div class="form-row">
+        <label class="field">
+          <span data-i18n="labelDay">Day</span>
+          <select id="editDay">
+            <option value="today" data-i18n="today">Today</option>
+            <option value="yesterday" data-i18n="yesterday">Yesterday</option>
+          </select>
+        </label>
+        <label class="field grow">
+          <span data-i18n="labelTime">Time</span>
+          <input id="editTime" type="time" required>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button id="cancelEdit" type="button" class="secondary-btn" data-i18n="cancel">Cancel</button>
+        <button type="submit" class="primary-btn" data-i18n="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="helpDialog" class="sheet help-sheet" aria-labelledby="guide">
+    <form method="dialog" class="sheet-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-top-controls">
+      <label class="lang-row">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <button id="shareBtn" type="button" class="secondary-btn share-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13"/></svg>
+        <span data-i18n="shareStatus">Share today's status</span>
+      </button>
+    </div>
+
+    <section class="help-block">
+      <h3 data-i18n="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span data-i18n="prefHalfLife">Half-life (hours)</span>
+        <span class="pref-val num" id="prefHalfLifeVal" dir="ltr">5.0 h</span>
+      </label>
+      <input id="prefHalfLife" type="range" min="3" max="10" step="0.5" value="5">
+      <div class="chip-row">
+        <button id="hlFast" type="button" class="chip-btn" data-i18n="hlFast">Fast 3.5 h</button>
+        <button id="hlAvg" type="button" class="chip-btn" data-i18n="hlAvg">Average 5 h</button>
+        <button id="hlSlow" type="button" class="chip-btn" data-i18n="hlSlow">Slow 7 h</button>
+      </div>
+
+      <label class="pref-row">
+        <span data-i18n="prefThreshold">Sleep threshold</span>
+        <span class="pref-val num" id="prefThresholdVal" dir="ltr">50 mg</span>
+      </label>
+      <input id="prefThreshold" type="range" min="20" max="150" step="5" value="50">
+
+      <label class="pref-row">
+        <span data-i18n="prefLimit">Daily reference limit</span>
+        <span class="pref-val num" id="prefLimitVal" dir="ltr">400 mg</span>
+      </label>
+      <input id="prefLimit" type="range" min="100" max="600" step="50" value="400">
+
+      <button id="resetPrefs" type="button" class="ghost-btn reset-prefs-btn" data-i18n="resetPrefs">Reset defaults</button>
+    </section>
+
+    <section class="help-block">
+      <h3 data-i18n="howTitle">How it works</h3>
+      <p data-i18n="howFormula"></p>
+      <p data-i18n="howPrivacy"></p>
+      <p data-i18n="howBetaLang"></p>
+      <p class="disclaimer" data-i18n="disclaimer"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="pwaInstallBtn" type="button" class="secondary-btn" hidden data-i18n="installNow">Install app</button>
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="caffeine-half.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-i18n="otherApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=caffeine-half&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-i18n="undo">Undo</button>
+  </div>
+</body>
+</html>
