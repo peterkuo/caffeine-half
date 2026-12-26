@@ -78,3 +78,11 @@
 
 - Beta 期間僅繁中與英文提供完整產品文案；轉正前需補齊 16 語系產品文案並執行 Persona QA。
 - 採用即時吸收一級衰減公式 `C(t) = dose × 0.5^((t − t₀) / halfLife)`，已於說明頁明確註明實際吸收高峰約需 30–60 分鐘且僅供衛教估算，非醫療建議。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T13:54:44.279Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/caffeine-half（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/caffeine-half/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs caffeine-half --sync --queue` 投遞至 `webApps` 待合批收錄。
