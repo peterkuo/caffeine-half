@@ -842,6 +842,10 @@ footer {
     scroll-behavior: auto !important;
   }
 }
+
+/* Reserve a 44px touch area around compact controls. */
+#clearSamples { position: relative; min-width: 44px; margin-block: 8px; }
+#clearSamples::after { content: ""; position: absolute; inset: calc(50% - 22px) -1px; }
 </style>
 </head>
 <body>
@@ -1119,7 +1123,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" class="toast-undo" hidden data-i18n="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';

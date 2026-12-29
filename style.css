@@ -828,3 +828,7 @@ footer {
     scroll-behavior: auto !important;
   }
 }
+
+/* Reserve a 44px touch area around compact controls. */
+#clearSamples { position: relative; min-width: 44px; margin-block: 8px; }
+#clearSamples::after { content: ""; position: absolute; inset: calc(50% - 22px) -1px; }
